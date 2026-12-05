@@ -9,7 +9,7 @@ jobs:
     env:
       IMAGE_TAG: meta-swift-examples-server
       SWIFT_USE_GITHUB_TOKEN: 1
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v3
