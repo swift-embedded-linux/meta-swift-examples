@@ -44,7 +44,7 @@ echo "SSTATE_DIR ?= \"${SSTATE_DIR}\"" >> $CONF_FILE
 echo 'EXTRA_IMAGE_FEATURES += "allow-empty-password empty-root-password allow-root-login post-install-logging"' >> $CONF_FILE
 echo "IMAGE_INSTALL:append = \" swift-hello-world ${EXTRA_IMAGE_INSTALL}\"" >> $CONF_FILE
 echo "SWIFT_CXX_RUNTIME = \"$SWIFT_CXX_RUNTIME\"" >> $CONF_FILE
-echo 'BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN SSH_KEY_FILE_PATH"' >> $CONF_FILE
+echo 'BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN"' >> $CONF_FILE
 
 #echo 'SSTATE_MIRRORS ?= "file://.* http://sstate.yoctoproject.org/all/PATH;downloadfilename=PATH"' >> $CONF_FILE
 #echo "USER_CLASSES += \"buildstats buildstats-summary\"" >> $CONF_FILE
