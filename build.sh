@@ -1,9 +1,23 @@
 #!/bin/bash
 set -e
 
+# Load optional workspace .env (SWIFT_USE_SSH, SSH_KEY_FILE, ...).
+# Values are exported and passed through to bitbake tasks via
+# BB_ENV_PASSTHROUGH_ADDITIONS below (see .env.example).
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$ROOT_DIR/.env" ]; then
+    set -a
+    . "$ROOT_DIR/.env"
+    set +a
+fi
+# Resolve a relative SSH_KEY_FILE against the workspace root.
+if [ -n "${SSH_KEY_FILE:-}" ] && [ "${SSH_KEY_FILE#/}" = "$SSH_KEY_FILE" ]; then
+    SSH_KEY_FILE="$ROOT_DIR/$SSH_KEY_FILE"
+fi
+
 # Configuration
-BUILD_ROOT=${BUILD_ROOT:=$(pwd)/builds}
-SRC_ROOT="${SRC_ROOT:=$(pwd)/sources}"
+BUILD_ROOT=${BUILD_ROOT:=$ROOT_DIR/builds}
+SRC_ROOT="${SRC_ROOT:=$ROOT_DIR/sources}"
 OE_DIR="${OE_DIR:=$SRC_ROOT/openembedded-core}"
 META_SWIFT_DIR="${META_SWIFT_DIR:=$SRC_ROOT/meta-swift}"
 META_RASPBERRYPI_DIR=${META_RASPBERRYPI_DIR:=$SRC_ROOT/meta-raspberrypi}
@@ -44,6 +58,7 @@ echo "SSTATE_DIR ?= \"${SSTATE_DIR}\"" >> $CONF_FILE
 echo 'EXTRA_IMAGE_FEATURES += "allow-empty-password empty-root-password allow-root-login post-install-logging"' >> $CONF_FILE
 echo "IMAGE_INSTALL:append = \" swift-hello-world ${EXTRA_IMAGE_INSTALL}\"" >> $CONF_FILE
 echo "SWIFT_CXX_RUNTIME = \"$SWIFT_CXX_RUNTIME\"" >> $CONF_FILE
+echo 'BB_ENV_PASSTHROUGH_ADDITIONS += " SWIFT_USE_SSH SSH_KEY_FILE"' >> $CONF_FILE
 
 #echo 'SSTATE_MIRRORS ?= "file://.* http://sstate.yoctoproject.org/all/PATH;downloadfilename=PATH"' >> $CONF_FILE
 #echo "USER_CLASSES += \"buildstats buildstats-summary\"" >> $CONF_FILE
