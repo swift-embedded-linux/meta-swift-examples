@@ -104,7 +104,3 @@ conf/bblayers.conf
 # Ignore Git submodule locks
 .gitmodules.lock
 .repo
-
-# Workspace secrets and generated keys (never commit)
-.env
-.ssh/
