@@ -3,6 +3,9 @@ name: build & runqemu
 on:
   workflow_dispatch:
 
+permissions:
+  statuses: write
+
 jobs:
   runqemu:
     runs-on: self-hosted
