@@ -3,20 +3,45 @@ name: build & runqemu
 on:
   workflow_dispatch:
 
+permissions:
+  statuses: write
+
 jobs:
   runqemu:
     runs-on: self-hosted
     env:
       IMAGE_TAG: meta-swift-examples-server
     steps:
+      - name: Set commit status (pending)
+        uses: myrotvorets/set-commit-status-action@v2.0.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          status: pending
+          context: "build & runqemu"
+          sha: ${{ github.sha }}
+          targetUrl: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          description: build in progress
+
       - name: Checkout
         uses: actions/checkout@v3
         with:
           clean: false
           submodules: recursive
+
       - name: build container
         run: ./build-container.sh
       - name: build Yocto
         run: ./server-run-docker.sh ./build.sh
       - name: runqemu swift hello world
         run: ./server-run-docker.sh ./execute.exp
+
+      - name: Set commit status (final)
+        if: always()
+        uses: myrotvorets/set-commit-status-action@v2.0.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          status: ${{ job.status }}
+          context: "build & runqemu"
+          sha: ${{ github.sha }}
+          targetUrl: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          description: build finished
