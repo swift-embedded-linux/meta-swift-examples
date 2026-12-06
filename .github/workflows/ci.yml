@@ -8,15 +8,42 @@ jobs:
     runs-on: self-hosted
     env:
       IMAGE_TAG: meta-swift-examples-server
+      GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
     steps:
+      - name: Create check run (appears on the PR)
+        id: checkrun
+        run: |
+          RESP=$(curl -sS -X POST "https://api.github.com/repos/${{ github.repository }}/check-runs" \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d "{\"name\":\"build & runqemu\",\"head_sha\":\"${{ github.sha }}\",\"status\":\"in_progress\",\"details_url\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}")
+          echo "$RESP"
+          echo "check_id=$(echo "$RESP" | grep -o '"id":[0-9]*' | head -n1 | cut -d: -f2)" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@v3
         with:
           clean: false
           submodules: recursive
+
       - name: build container
         run: ./build-container.sh
       - name: build Yocto
         run: ./server-run-docker.sh ./build.sh
       - name: runqemu swift hello world
         run: ./server-run-docker.sh ./execute.exp
+
+      - name: Complete check run
+        if: always() && steps.checkrun.outputs.check_id != ''
+        run: |
+          case "${{ job.status }}" in
+            success)   CONCLUSION=success ;;
+            cancelled) CONCLUSION=cancelled ;;
+            *)         CONCLUSION=failure ;;
+          esac
+          curl -sS -X PATCH "https://api.github.com/repos/${{ github.repository }}/check-runs/${{ steps.checkrun.outputs.check_id }}" \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d "{\"status\":\"completed\",\"conclusion\":\"$CONCLUSION\"}"
