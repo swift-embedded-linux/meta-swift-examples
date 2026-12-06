@@ -4,24 +4,22 @@ on:
   workflow_dispatch:
 
 permissions:
-  checks: write
+  statuses: write
 
 jobs:
   runqemu:
     runs-on: self-hosted
     env:
       IMAGE_TAG: meta-swift-examples-server
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      - name: Create check run (appears on the PR)
-        id: checkrun
+      - name: Set commit status: pending
         run: |
-          RESP=$(curl -sS -X POST "https://api.github.com/repos/${{ github.repository }}/check-runs" \
+          curl -sS -X POST "https://api.github.com/repos/${{ github.repository }}/statuses/${{ github.sha }}" \
             -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
-            -d "{\"name\":\"build & runqemu\",\"head_sha\":\"${{ github.sha }}\",\"status\":\"in_progress\",\"details_url\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}")
-          echo "$RESP"
-          echo "check_id=$(echo "$RESP" | grep -o '"id":[0-9]*' | head -n1 | cut -d: -f2)" >> "$GITHUB_OUTPUT"
+            -d "{\"state\":\"pending\",\"target_url\":\"$RUN_URL\",\"description\":\"build in progress\",\"context\":\"build & runqemu\"}"
 
       - name: Checkout
         uses: actions/checkout@v3
@@ -36,16 +34,16 @@ jobs:
       - name: runqemu swift hello world
         run: ./server-run-docker.sh ./execute.exp
 
-      - name: Complete check run
-        if: always() && steps.checkrun.outputs.check_id != ''
+      - name: Set commit status: final
+        if: always()
         run: |
           case "${{ job.status }}" in
-            success)   CONCLUSION=success ;;
-            cancelled) CONCLUSION=cancelled ;;
-            *)         CONCLUSION=failure ;;
+            success)   STATE=success ;;
+            cancelled) STATE=error ;;
+            *)         STATE=failure ;;
           esac
-          curl -sS -X PATCH "https://api.github.com/repos/${{ github.repository }}/check-runs/${{ steps.checkrun.outputs.check_id }}" \
+          curl -sS -X POST "https://api.github.com/repos/${{ github.repository }}/statuses/${{ github.sha }}" \
             -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
-            -d "{\"status\":\"completed\",\"conclusion\":\"$CONCLUSION\"}"
+            -d "{\"state\":\"$STATE\",\"target_url\":\"$RUN_URL\",\"description\":\"build $STATE\",\"context\":\"build & runqemu\"}"
