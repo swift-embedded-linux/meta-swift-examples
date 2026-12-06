@@ -3,18 +3,20 @@ name: build & runqemu
 on:
   workflow_dispatch:
 
+permissions:
+  checks: write
+
 jobs:
   runqemu:
     runs-on: self-hosted
     env:
       IMAGE_TAG: meta-swift-examples-server
-      GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
     steps:
       - name: Create check run (appears on the PR)
         id: checkrun
         run: |
           RESP=$(curl -sS -X POST "https://api.github.com/repos/${{ github.repository }}/check-runs" \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             -d "{\"name\":\"build & runqemu\",\"head_sha\":\"${{ github.sha }}\",\"status\":\"in_progress\",\"details_url\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}")
@@ -43,7 +45,7 @@ jobs:
             *)         CONCLUSION=failure ;;
           esac
           curl -sS -X PATCH "https://api.github.com/repos/${{ github.repository }}/check-runs/${{ steps.checkrun.outputs.check_id }}" \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             -d "{\"status\":\"completed\",\"conclusion\":\"$CONCLUSION\"}"
