@@ -1,0 +1,27 @@
+name: cleanup orphaned build containers
+
+# Runs after every completed run of the build workflow. When a run is
+# cancelled, the runner kills the docker client but not the container, so
+# the container keeps building and holds the bitbake server lock in the
+# shared workspace. This removes those leftovers.
+#
+# Note: workflow_run workflows are only active once this file exists on the
+# default branch.
+on:
+  workflow_run:
+    workflows: ["build & runqemu"]
+    types: [completed]
+
+jobs:
+  cleanup:
+    if: github.event.workflow_run.conclusion == 'cancelled'
+    runs-on: self-hosted
+    steps:
+      - name: Remove orphaned build containers
+        run: |
+          docker ps -aq \
+            | xargs -r -n1 docker inspect --format '{{.Id}} {{.Config.Image}}' \
+            | grep 'meta-swift-examples-server' \
+            | awk '{print $1}' \
+            | xargs -r docker rm -f
+          echo "orphaned build containers removed"
