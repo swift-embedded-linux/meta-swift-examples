@@ -11,6 +11,8 @@ jobs:
     runs-on: self-hosted
     env:
       IMAGE_TAG: meta-swift-examples-server
+      SWIFT_USE_GITHUB_TOKEN: 1
+      GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
     steps:
       - name: Set commit status (pending)
         uses: myrotvorets/set-commit-status-action@v2.0.1
@@ -25,6 +27,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v3
         with:
+          repository: swift-embedded-linux/meta-swift-examples
+          persist-credentials: false
           clean: false
           submodules: recursive
 
